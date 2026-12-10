@@ -1,4 +1,4 @@
-name: Build M2-Blocks-1.0.1.apk
+name: Build Android APK & Release
 
 on:
   push:
@@ -35,22 +35,22 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Build M2-Blocks-1.0.1.apk
+      - name: Build Android APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../M2-Blocks-1.0.1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../M2-Blocks.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: M2-Blocks-1.0.1.apk
-          path: M2-Blocks-1.0.1.apk
+          name: M2-Blocks-APK
+          path: M2-Blocks.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.2
-          name: M2 Blocks v1.0.2
-          files: M2-Blocks-1.0.1.apk
+          tag_name: v1.1.${{ github.run_number }}
+          name: M2 Blocks v1.1.${{ github.run_number }}
+          files: M2-Blocks.apk

@@ -20,6 +20,7 @@
       height: 100%;
       width: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
       background: #0d0f14;
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       color: #f8fafc;
@@ -105,12 +106,11 @@
             <div class="w-12 h-12 rounded-2xl bg-slate-800/90 border border-white/10 flex items-center justify-center text-2xl shadow-lg group-hover:scale-105 transition">📋</div>
             <span class="text-[10px] font-bold text-slate-300">Missions</span>
           </button>
-          <button id="homeFreeGemsBtn" type="button" class="flex flex-col items-center gap-1 group">
-            <div class="relative w-12 h-12 rounded-2xl bg-indigo-600/30 border border-indigo-400/40 flex items-center justify-center text-2xl shadow-lg group-hover:scale-105 transition">
-              🎁
-              <span class="absolute -top-1.5 -left-1.5 px-1 py-0.2 rounded bg-emerald-500 text-[9px] font-black text-white">FREE</span>
+          <button id="homeRankBtn" type="button" class="flex flex-col items-center gap-1 group">
+            <div class="relative w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl shadow-lg group-hover:scale-105 transition">
+              🏆
             </div>
-            <span class="text-[10px] font-bold text-sky-300">💎 +117</span>
+            <span class="text-[10px] font-bold text-amber-300">World Rank</span>
           </button>
         </div>
 
@@ -303,12 +303,26 @@
       <div class="pill-dark rounded-2xl p-3.5 mb-4">
         <div class="flex items-center justify-between mb-2">
           <span class="text-xs font-extrabold text-white">Board Theme</span>
-          <span class="text-[10px] font-bold text-sky-400">v1.0.1</span>
+          <span class="text-[10px] font-bold text-sky-400">v1.1</span>
         </div>
         <div class="grid grid-cols-3 gap-2">
           <button type="button" data-theme="dark" class="theme-btn py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 text-white border border-sky-400">Dark</button>
           <button type="button" data-theme="midnight" class="theme-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#0c1a33] text-slate-300 border border-white/10">Midnight</button>
           <button type="button" data-theme="cyber" class="theme-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#1f1035] text-slate-300 border border-white/10">Cyber</button>
+        </div>
+      </div>
+
+      <div class="pill-dark rounded-2xl p-3.5 mb-4">
+        <div class="text-xs font-extrabold text-white mb-2">Official Links & Share</div>
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2 bg-[#0d1017] rounded-xl p-2 border border-white/10">
+            <span class="text-[10px] font-semibold text-sky-300 truncate">https://rayhanrobiulislam06-byte.github.io/Kivo/</span>
+            <button id="copyPlayLinkBtn" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-extrabold text-[10px]">Copy</button>
+          </div>
+          <a href="https://github.com/rayhanrobiulislam06-byte/Kivo/releases" target="_blank" rel="noopener noreferrer"
+            class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 text-center text-[11px] font-bold text-white transition">
+            📲 Download Android APK (Releases)
+          </a>
         </div>
       </div>
 
@@ -354,12 +368,11 @@
         <div class="flex items-center justify-between px-1 mb-2">
           <!-- Left: Free Gems & Combo -->
           <div class="flex items-center gap-3">
-            <button id="freeGemsBtn" type="button" class="flex flex-col items-center group">
-              <div class="relative w-9 h-9 rounded-xl bg-indigo-600/40 border border-indigo-400/50 flex items-center justify-center text-lg group-active:scale-95 transition">
-                🎬
-                <span class="absolute -bottom-1 -left-1 px-1 rounded bg-emerald-500 text-[8px] font-black text-white">+117</span>
+            <button id="gameRankBtn" type="button" class="flex flex-col items-center group" title="World Ranking">
+              <div class="relative w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-lg group-active:scale-95 transition">
+                🏆
               </div>
-              <span class="text-[10px] font-bold text-slate-300 mt-0.5">💎+117</span>
+              <span id="gameRankBadge" class="text-[9px] font-extrabold text-amber-300 mt-0.5">RANK</span>
             </button>
 
             <div class="flex flex-col items-center">
@@ -548,6 +561,12 @@
 
       // Format numbers exactly like M2 Blocks: 16K, 32K, 65K, 131K, 262K, 524K, 1M, 2M, 8M, 16M, 33M
       function formatBlockValue(n) {
+        if (n >= 1099511627776) {
+          return Math.floor(n / 1099511627776) + 'T';
+        }
+        if (n >= 1073741824) {
+          return Math.floor(n / 1073741824) + 'B';
+        }
         if (n >= 1048576) {
           return Math.floor(n / 1048576) + 'M';
         }
@@ -685,6 +704,10 @@
 
       function generateSpawnValue() {
         const maxT = getHighestTileOnBoard();
+        if (maxT >= 16777216) {
+          const p = [131072, 262144, 524288, 1048576];
+          return p[Math.floor(Math.random() * p.length)];
+        }
         if (maxT >= 1048576) {
           const p = [16384, 32768, 65536, 131072, 262144];
           return p[Math.floor(Math.random() * p.length)];
@@ -1050,7 +1073,7 @@
         } else {
           if (gems < BOOSTER_COSTS[mode]) {
             AudioEngine.error();
-            showToast('Not enough Gems! Tap +117 💎');
+            showToast('Not enough Gems! Complete Missions or Daily Bonus');
             return;
           }
           activeMode = mode;
@@ -1162,6 +1185,9 @@
         homeTile.textContent = highLabel;
         homeTile.style.background = `linear-gradient(135deg, ${col.top}, ${col.bg})`;
         document.getElementById('profileHighestVal').textContent = highLabel;
+        const worldRank = Math.max(1, Math.floor(15000 / (1 + bestScore / 8000)));
+        document.getElementById('myRankNum').textContent = '#' + worldRank.toLocaleString();
+        document.getElementById('gameRankBadge').textContent = '#' + (worldRank > 999 ? Math.floor(worldRank / 1000) + 'K' : worldRank);
         document.getElementById('myPlayerName').textContent = playerName;
         document.getElementById('profileNameDisplay').textContent = playerName;
 
@@ -1455,20 +1481,8 @@
       swapBtn.addEventListener('click', () => toggleBoosterMode('swap'));
       undoBtn.addEventListener('click', handleUndo);
 
-      document.getElementById('freeGemsBtn').addEventListener('click', () => {
-        gems += 117;
-        AudioEngine.merge(2);
-        showToast('+117 Gems Added!');
-        updateUI();
-        saveState();
-      });
-      document.getElementById('homeFreeGemsBtn').addEventListener('click', () => {
-        gems += 117;
-        AudioEngine.merge(2);
-        showToast('+117 Gems Added!');
-        updateUI();
-        saveState();
-      });
+      document.getElementById('gameRankBtn').addEventListener('click', () => switchTab('leaderboard'));
+      document.getElementById('homeRankBtn').addEventListener('click', () => switchTab('leaderboard'));
       document.getElementById('claimStoreGemsBtn').addEventListener('click', () => {
         gems += 150;
         AudioEngine.merge(2);
@@ -1653,6 +1667,14 @@
       // Copy USDT Buttons
       document.getElementById('copyUsdtStoreBtn').addEventListener('click', copyUsdtAddress);
       document.getElementById('copyUsdtProfileBtn').addEventListener('click', copyUsdtAddress);
+      document.getElementById('copyPlayLinkBtn').addEventListener('click', () => {
+        const url = 'https://rayhanrobiulislam06-byte.github.io/Kivo/';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(() => showToast('Play Link Copied!')).catch(() => showToast('Link Ready!'));
+        } else {
+          showToast('Link Ready!');
+        }
+      });
       document.getElementById('copyUsdtGameBtn').addEventListener('click', copyUsdtAddress);
 
       window.addEventListener('resize', resizeCanvas);
