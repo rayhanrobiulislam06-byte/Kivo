@@ -51,6 +51,6 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1
-          name: M2 Blocks v1.0.1
+          tag_name: v1.0.2
+          name: M2 Blocks v1.0.2
           files: M2-Blocks-1.0.1.apk
