@@ -300,6 +300,18 @@
         </div>
       </div>
 
+      <div class="pill-dark rounded-2xl p-3.5 mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-extrabold text-white">Board Theme</span>
+          <span class="text-[10px] font-bold text-sky-400">v1.0.1</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-theme="dark" class="theme-btn py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 text-white border border-sky-400">Dark</button>
+          <button type="button" data-theme="midnight" class="theme-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#0c1a33] text-slate-300 border border-white/10">Midnight</button>
+          <button type="button" data-theme="cyber" class="theme-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#1f1035] text-slate-300 border border-white/10">Cyber</button>
+        </div>
+      </div>
+
       <div class="rounded-2xl bg-[#182230] border border-emerald-400/25 p-4">
         <div class="text-xs font-extrabold text-emerald-300 mb-1">Donation — USDT (TRC20)</div>
         <div class="flex items-center justify-between gap-2 bg-[#0d1017] rounded-xl p-2.5 border border-white/10">
@@ -473,6 +485,17 @@
     </div>
   </div>
 
+  <!-- Missions Modal -->
+  <div id="missionsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm px-4">
+    <div class="modal-pop bg-[#1b1e2b] w-full max-w-xs rounded-2xl p-5 shadow-2xl border border-white/10">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-black text-white">Daily Missions</h2>
+        <button id="closeMissionsBtn" type="button" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+      </div>
+      <div id="missionsList" class="space-y-2.5"></div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toastEl" class="fixed top-14 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-xs shadow-xl">
     Copied!
@@ -605,6 +628,15 @@
       let floatingTexts = [];
       let currentTab = 'game';
       let lbTab = 'global';
+      let currentTheme = 'dark';
+      let totalMerges = 0;
+      let boostersUsedCount = 0;
+      let claimedMissions = { merges10: false, tile512: false, booster1: false };
+      const THEMES = {
+        dark: { shell: '#12141c', game: '#0f1118', lane: '#161822' },
+        midnight: { shell: '#0b1528', game: '#081121', lane: '#10203b' },
+        cyber: { shell: '#170d26', game: '#120a1f', lane: '#201236' }
+      };
 
       const BOOSTER_COSTS = { hammer: 320, swap: 345, undo: 160 };
 
@@ -673,7 +705,7 @@
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            grid, score, bestScore, gems, playerName, currentBlock, nextBlock, reviveUsed, isGameOver
+            grid, score, bestScore, gems, playerName, currentBlock, nextBlock, reviveUsed, isGameOver, currentTheme, totalMerges, boostersUsedCount, claimedMissions
           }));
         } catch (e) {}
       }
@@ -693,6 +725,10 @@
           nextBlock = Number(d.nextBlock) || 32;
           reviveUsed = Boolean(d.reviveUsed);
           isGameOver = Boolean(d.isGameOver);
+          if (d.currentTheme && THEMES[d.currentTheme]) currentTheme = d.currentTheme;
+          totalMerges = Number(d.totalMerges) || 0;
+          boostersUsedCount = Number(d.boostersUsedCount) || 0;
+          if (d.claimedMissions) claimedMissions = Object.assign(claimedMissions, d.claimedMissions);
           return true;
         } catch (e) {
           return false;
@@ -917,8 +953,10 @@
           grid[destR][anchorC] = newVal;
           tileAnimScale[destR][anchorC] = 1.28;
 
+          totalMerges++;
           const pts = addScore(newVal, combo);
-          spawnFloatingText(destR, anchorC, `+${formatBlockValue(pts)}`, '#ffffff');
+          spawnFloatingText(destR, anchorC, newVal >= 1024 ? `MEGA +${formatBlockValue(pts)}!` : `+${formatBlockValue(pts)}`, newVal >= 1024 ? '#fbbf24' : '#ffffff');
+          if (newVal >= 1024) spawnParticles(destR, anchorC, newVal, 18);
           if (combo >= 2) {
             comboProgress = Math.min(5, comboProgress + 1);
             gems += 5;
@@ -1028,6 +1066,7 @@
           if (gems < BOOSTER_COSTS.hammer) return;
           pushUndo();
           gems -= BOOSTER_COSTS.hammer;
+          boostersUsedCount++;
           const val = grid[r][c];
           grid[r][c] = 0;
           activeMode = null;
@@ -1050,6 +1089,7 @@
             if (gems < BOOSTER_COSTS.swap) return;
             pushUndo();
             gems -= BOOSTER_COSTS.swap;
+            boostersUsedCount++;
             const tmp = grid[swapFirstCell.r][swapFirstCell.c];
             grid[swapFirstCell.r][swapFirstCell.c] = grid[r][c];
             grid[r][c] = tmp;
@@ -1075,6 +1115,7 @@
         }
         const prev = undoStack.pop();
         gems -= BOOSTER_COSTS.undo;
+        boostersUsedCount++;
         grid = prev.grid;
         score = prev.score;
         currentBlock = prev.currentBlock;
@@ -1312,7 +1353,7 @@
           const lx = layout.gridLeft + c * (layout.cellSize + layout.gap) + shakeX;
           const isHovered = !isGameOver && activeMode === null && hoverCol === c;
 
-          ctx.fillStyle = isHovered ? 'rgba(255, 255, 255, 0.05)' : '#161822';
+          ctx.fillStyle = isHovered ? 'rgba(255, 255, 255, 0.06)' : (THEMES[currentTheme]?.lane || '#161822');
           drawRoundedRect(lx, layout.gridTop, layout.cellSize, layout.gridHeight, 10);
           ctx.fill();
 
@@ -1450,12 +1491,77 @@
         updateUI();
         saveState();
       });
-      document.getElementById('homeTasksBtn').addEventListener('click', () => showToast('Reach 2048+ to earn bonus Gems!'));
+      function applyTheme(themeKey) {
+        if (!THEMES[themeKey]) return;
+        currentTheme = themeKey;
+        document.getElementById('tab-game').style.backgroundColor = THEMES[themeKey].game;
+        document.querySelectorAll('.theme-btn').forEach(b => {
+          const active = b.dataset.theme === themeKey;
+          b.classList.toggle('border-sky-400', active);
+          b.classList.toggle('text-white', active);
+        });
+        saveState();
+      }
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
+      });
+
+      function renderMissions() {
+        const list = document.getElementById('missionsList');
+        const high = getHighestTileOnBoard();
+        const items = [
+          { id: 'merges10', title: 'Merge 10 Blocks', prog: Math.min(10, totalMerges), max: 10, reward: 50 },
+          { id: 'tile512', title: 'Create a 512+ Block', prog: high >= 512 ? 1 : 0, max: 1, reward: 100 },
+          { id: 'booster1', title: 'Use Any Booster', prog: Math.min(1, boostersUsedCount), max: 1, reward: 40 }
+        ];
+        list.innerHTML = items.map(m => {
+          const done = m.prog >= m.max;
+          const claimed = claimedMissions[m.id];
+          return `
+            <div class="rounded-xl bg-[#12141c] p-3 border border-white/10 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-white">${m.title}</div>
+                <div class="text-[10px] font-semibold text-slate-400">${m.prog}/${m.max} • Reward: +${m.reward} 💎</div>
+              </div>
+              <button type="button" data-claim="${m.id}" data-reward="${m.reward}" ${(!done || claimed) ? 'disabled' : ''}
+                class="claim-mission-btn px-3 py-1.5 rounded-lg text-[11px] font-extrabold ${claimed ? 'bg-slate-800 text-slate-500' : done ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'}">
+                ${claimed ? 'Claimed' : done ? 'Claim' : 'Locked'}
+              </button>
+            </div>
+          `;
+        }).join('');
+        list.querySelectorAll('.claim-mission-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.claim;
+            const rew = Number(btn.dataset.reward);
+            if (!claimedMissions[id]) {
+              claimedMissions[id] = true;
+              gems += rew;
+              AudioEngine.merge(3);
+              showToast(`+${rew} 💎 Mission Claimed!`);
+              updateUI();
+              saveState();
+              renderMissions();
+            }
+          });
+        });
+      }
+
+      document.getElementById('homeTasksBtn').addEventListener('click', () => {
+        renderMissions();
+        document.getElementById('missionsModal').classList.remove('hidden');
+        document.getElementById('missionsModal').classList.add('flex');
+      });
+      document.getElementById('closeMissionsBtn').addEventListener('click', () => {
+        document.getElementById('missionsModal').classList.add('hidden');
+        document.getElementById('missionsModal').classList.remove('flex');
+      });
 
       document.querySelectorAll('.mode-play-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           startNewGame(btn.dataset.modePlay);
-          switchTab('game');
+          applyTheme(currentTheme);
+        switchTab('game');
         });
       });
 
