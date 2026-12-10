@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>M2 Blocks — 2048 Merge Puzzle</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: #0d0f14;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+    }
+    .diagonal-bg {
+      background-color: #14161d;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.018) 0px,
+        rgba(255, 255, 255, 0.018) 2px,
+        transparent 2px,
+        transparent 10px
+      );
+    }
+    .pill-dark {
+      background: #1d202b;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .booster-btn {
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .booster-btn:active:not(:disabled) {
+      transform: scale(0.93);
+    }
+    .booster-active {
+      border-color: #38bdf8 !important;
+      background: rgba(56, 189, 248, 0.2) !important;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    }
+    .nav-btn.active {
+      color: #ffffff;
+    }
+    .nav-btn:not(.active) {
+      color: #6b7280;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.9); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .modal-pop {
+      animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    /* Custom scrollbar for Store/Leaderboard */
+    .thin-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.15);
+      border-radius: 99px;
+    }
+  </style>
+  <meta name="theme-color" content="#0f1118" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+</head>
+<body class="flex items-center justify-center h-dvh w-screen overflow-hidden bg-[#0a0b10]">
+
+  <!-- Mobile-proportioned App Shell -->
+  <div class="relative flex flex-col w-full max-w-[430px] h-full bg-[#12141c] shadow-2xl overflow-hidden border-x border-white/5">
+
+    <!-- ==================== HOME TAB ==================== -->
+    <section id="tab-home" class="tab-view hidden flex-1 flex-col justify-between diagonal-bg px-4 pt-4 pb-3 overflow-y-auto thin-scroll">
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between">
+        <button id="homeGemsBtn" type="button" class="pill-dark rounded-full pl-2 pr-1.5 py-1 flex items-center gap-2 hover:border-sky-400/40 transition">
+          <span class="text-base leading-none">💎</span>
+          <span class="gems-val text-sm font-extrabold text-white tabular-nums">809</span>
+          <span class="w-5 h-5 rounded-full bg-emerald-500 text-white font-black text-xs flex items-center justify-center">+</span>
+        </button>
+
+        <div class="pill-dark rounded-full px-3 py-1 flex items-center gap-1.5">
+          <span class="text-sm leading-none">👑</span>
+          <span class="best-val text-sm font-extrabold text-white tabular-nums">0</span>
+        </div>
+      </div>
+
+      <!-- Floating Action Icons + Center Highest Block -->
+      <div class="relative flex-1 flex flex-col items-center justify-center my-2">
+        <!-- Left Side Shortcuts -->
+        <div class="absolute left-0 top-6 flex flex-col gap-5">
+          <button id="homeTasksBtn" type="button" class="flex flex-col items-center gap-1 group">
+            <div class="w-12 h-12 rounded-2xl bg-slate-800/90 border border-white/10 flex items-center justify-center text-2xl shadow-lg group-hover:scale-105 transition">📋</div>
+            <span class="text-[10px] font-bold text-slate-300">Missions</span>
+          </button>
+          <button id="homeFreeGemsBtn" type="button" class="flex flex-col items-center gap-1 group">
+            <div class="relative w-12 h-12 rounded-2xl bg-indigo-600/30 border border-indigo-400/40 flex items-center justify-center text-2xl shadow-lg group-hover:scale-105 transition">
+              🎁
+              <span class="absolute -top-1.5 -left-1.5 px-1 py-0.2 rounded bg-emerald-500 text-[9px] font-black text-white">FREE</span>
+            </div>
+            <span class="text-[10px] font-bold text-sky-300">💎 +117</span>
+          </button>
+        </div>
+
+        <!-- Right Side Shortcuts -->
+        <div class="absolute right-0 top-6 flex flex-col gap-5">
+          <button id="homeDailyBtn" type="button" class="flex flex-col items-center gap-1 group">
+            <div class="w-12 h-12 rounded-2xl bg-slate-800/90 border border-white/10 flex items-center justify-center text-2xl shadow-lg group-hover:scale-105 transition">📅</div>
+            <span class="text-[10px] font-bold text-slate-300">Daily</span>
+          </button>
+          <button id="homeDonateBtn" type="button" class="flex flex-col items-center gap-1 group">
+            <div class="relative w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl shadow-lg group-hover:scale-105 transition">
+              💝
+              <span class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-rose-500 border border-[#12141c]"></span>
+            </div>
+            <span class="text-[10px] font-bold text-amber-300">Donate</span>
+          </button>
+        </div>
+
+        <!-- Center Highest Block Showcase -->
+        <div class="flex flex-col items-center mt-10">
+          <div class="relative mb-4">
+            <div id="homeHighestTile" class="w-24 h-24 rounded-2xl flex items-center justify-center text-3xl font-black text-white shadow-2xl border-2 border-amber-300/80" style="background: linear-gradient(135deg, #d81b60, #9c144a);">
+              2048
+            </div>
+            <div class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-amber-400 text-slate-900 flex items-center justify-center text-base shadow-lg rotate-12">
+              👑
+            </div>
+          </div>
+          <div class="text-xs font-extrabold tracking-widest text-slate-300 uppercase">HIGHEST BLOCK</div>
+        </div>
+      </div>
+
+      <!-- Big Green PLAY Button -->
+      <div class="w-full px-4 pb-2">
+        <button id="homePlayBtn" type="button"
+          class="w-full py-3.5 rounded-full bg-gradient-to-b from-[#1ed760] to-[#00b14f] text-white shadow-xl shadow-emerald-500/25 hover:brightness-105 active:scale-[0.98] transition flex flex-col items-center justify-center">
+          <span class="text-[11px] font-bold tracking-wider opacity-90">STAGE <span id="stageNum">1</span></span>
+          <span class="text-xl font-black tracking-wide leading-tight">PLAY</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== LEADERBOARD TAB ==================== -->
+    <section id="tab-leaderboard" class="tab-view hidden flex-1 flex-col bg-[#12141c] px-4 pt-4 pb-2 overflow-hidden">
+      <h1 class="text-2xl font-black text-white mb-3">Leaderboard</h1>
+
+      <div class="grid grid-cols-2 p-1 rounded-full bg-[#1c1f2b] mb-3 shrink-0">
+        <button id="lbGlobalBtn" type="button" class="py-1.5 rounded-full text-xs font-bold transition bg-emerald-500 text-white">Global</button>
+        <button id="lbCountryBtn" type="button" class="py-1.5 rounded-full text-xs font-bold transition text-slate-400">Country (BD)</button>
+      </div>
+
+      <div id="lbList" class="flex-1 overflow-y-auto thin-scroll space-y-2 pr-1"></div>
+
+      <!-- Pinned Current User Row -->
+      <div class="mt-2 rounded-2xl bg-gradient-to-r from-emerald-600/90 to-teal-600/90 px-3 py-2.5 flex items-center justify-between shrink-0 shadow-lg">
+        <div class="flex items-center gap-2.5">
+          <span id="myRankNum" class="text-xs font-black text-emerald-100 w-9">142</span>
+          <div class="w-8 h-8 rounded-full bg-sky-500/30 border-2 border-white/60 flex items-center justify-center text-sm">🧑</div>
+          <div>
+            <div class="flex items-center gap-1">
+              <span id="myPlayerName" class="text-xs font-extrabold text-white">Guest-M2</span>
+              <button id="editNameBtn" type="button" class="text-[11px] text-emerald-100 hover:text-white" title="Edit Name">✏️</button>
+            </div>
+            <span class="text-[10px]">🇧🇩</span>
+          </div>
+        </div>
+        <div class="rounded-full bg-black/25 px-2.5 py-1 flex items-center gap-1">
+          <span class="text-xs">👑</span>
+          <span class="best-val text-xs font-black text-white tabular-nums">0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STORE & DONATION TAB ==================== -->
+    <section id="tab-store" class="tab-view hidden flex-1 flex-col bg-[#12141c] px-4 pt-4 pb-3 overflow-y-auto thin-scroll">
+      <div class="flex items-center justify-between mb-4">
+        <h1 class="text-2xl font-black text-white">Store & Support</h1>
+        <div class="pill-dark rounded-full px-3 py-1 flex items-center gap-1.5">
+          <span class="text-sm">💎</span>
+          <span class="gems-val text-sm font-extrabold text-white tabular-nums">809</span>
+        </div>
+      </div>
+
+      <!-- Donation Card (USDT TRC20) -->
+      <div class="rounded-2xl bg-gradient-to-br from-emerald-900/60 via-[#182232] to-[#1a1d29] border border-emerald-400/30 p-4 mb-4 shadow-xl">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-lg">₮</span>
+            <div>
+              <h2 class="text-sm font-extrabold text-white">Support / Donate Developer</h2>
+              <span class="text-[11px] font-semibold text-emerald-300">USDT (TRC20 Network)</span>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-[10px] font-bold text-emerald-300 border border-emerald-400/30">TRC20</span>
+        </div>
+
+        <p class="text-[11px] text-slate-300 mb-2.5 leading-relaxed">
+          Enjoying this ad-free M2 Blocks web game? Support development via USDT (TRC20):
+        </p>
+
+        <div class="rounded-xl bg-[#0d1017] border border-white/10 p-2.5 flex items-center justify-between gap-2">
+          <code id="usdtAddressText" class="text-[11px] font-mono font-bold text-emerald-300 break-all select-all">TE5jGt6oHhyfYU4kiUTsXCC2t35hctRM45</code>
+          <button id="copyUsdtStoreBtn" type="button"
+            class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition active:scale-95">
+            Copy
+          </button>
+        </div>
+      </div>
+
+      <!-- Free Gems Refill -->
+      <div class="rounded-2xl bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-400/30 p-3.5 mb-4 flex items-center justify-between">
+        <div>
+          <div class="text-sm font-extrabold text-amber-200">Daily Free Gems</div>
+          <div class="text-[11px] text-slate-300">Claim +150 Gems to power your boosters</div>
+        </div>
+        <button id="claimStoreGemsBtn" type="button"
+          class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-xs shadow-lg transition active:scale-95">
+          +150 💎
+        </button>
+      </div>
+
+      <!-- Booster Packs (using Gems) -->
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Booster Refills</h3>
+      <div class="grid grid-cols-3 gap-2 mb-4">
+        <button type="button" data-buy="hammer" data-cost="320" class="buy-booster-btn pill-dark rounded-2xl p-3 flex flex-col items-center gap-1.5 hover:border-sky-400/50 transition">
+          <span class="text-2xl">🔨</span>
+          <span class="text-xs font-bold text-white">+1 Smash</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-[10px] font-black text-white">💎 320</span>
+        </button>
+        <button type="button" data-buy="swap" data-cost="345" class="buy-booster-btn pill-dark rounded-2xl p-3 flex flex-col items-center gap-1.5 hover:border-emerald-400/50 transition">
+          <span class="text-2xl">⇄</span>
+          <span class="text-xs font-bold text-white">+1 Swap</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-[10px] font-black text-white">💎 345</span>
+        </button>
+        <button type="button" data-buy="undo" data-cost="160" class="buy-booster-btn pill-dark rounded-2xl p-3 flex flex-col items-center gap-1.5 hover:border-amber-400/50 transition">
+          <span class="text-2xl">↩</span>
+          <span class="text-xs font-bold text-white">+1 Undo</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-[10px] font-black text-white">💎 160</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== EXPLORE TAB ==================== -->
+    <section id="tab-explore" class="tab-view hidden flex-1 flex-col bg-[#12141c] px-4 pt-4 pb-3 overflow-y-auto thin-scroll">
+      <h1 class="text-2xl font-black text-white mb-3">Explore Modes</h1>
+      <div class="space-y-3">
+        <div class="rounded-2xl bg-gradient-to-br from-[#3d2518] to-[#211612] border border-amber-500/20 p-4 flex items-center justify-between">
+          <div>
+            <div class="text-base font-extrabold text-white">M2 Blocks Classic</div>
+            <div class="text-xs text-amber-200/80">5×6 vertical merge up to 33M+</div>
+          </div>
+          <button type="button" data-mode-play="classic" class="mode-play-btn px-4 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold text-white transition">Play</button>
+        </div>
+
+        <div class="rounded-2xl bg-gradient-to-br from-[#2d1d4e] to-[#1a132c] border border-purple-400/20 p-4 flex items-center justify-between">
+          <div>
+            <div class="text-base font-extrabold text-white">High-Roller Drop</div>
+            <div class="text-xs text-purple-200/80">Starts with bigger 64–512 blocks!</div>
+          </div>
+          <button type="button" data-mode-play="high" class="mode-play-btn px-4 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold text-white transition">Play</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PROFILE TAB ==================== -->
+    <section id="tab-profile" class="tab-view hidden flex-1 flex-col bg-[#12141c] px-4 pt-4 pb-3 overflow-y-auto thin-scroll">
+      <h1 class="text-2xl font-black text-white mb-4">Profile</h1>
+      <div class="pill-dark rounded-2xl p-4 flex items-center gap-3 mb-4">
+        <div class="w-14 h-14 rounded-full bg-sky-500/25 border-2 border-sky-400 flex items-center justify-center text-2xl">🧑</div>
+        <div class="flex-1">
+          <div class="flex items-center gap-2">
+            <span id="profileNameDisplay" class="text-base font-black text-white">Guest-M2</span>
+            <button id="profileEditBtn" type="button" class="text-xs text-sky-400 hover:underline">Edit</button>
+          </div>
+          <div class="text-xs text-slate-400">Bangladesh 🇧🇩 • M2 Merge Master</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 mb-4">
+        <div class="pill-dark rounded-2xl p-3.5 text-center">
+          <div class="text-[11px] font-bold text-slate-400 uppercase">Best Score</div>
+          <div class="best-val text-lg font-black text-amber-300 mt-0.5 tabular-nums">0</div>
+        </div>
+        <div class="pill-dark rounded-2xl p-3.5 text-center">
+          <div class="text-[11px] font-bold text-slate-400 uppercase">Highest Block</div>
+          <div id="profileHighestVal" class="text-lg font-black text-rose-400 mt-0.5">2048</div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-[#182230] border border-emerald-400/25 p-4">
+        <div class="text-xs font-extrabold text-emerald-300 mb-1">Donation — USDT (TRC20)</div>
+        <div class="flex items-center justify-between gap-2 bg-[#0d1017] rounded-xl p-2.5 border border-white/10">
+          <span class="text-[11px] font-mono text-slate-200 break-all">TE5jGt6oHhyfYU4kiUTsXCC2t35hctRM45</span>
+          <button id="copyUsdtProfileBtn" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[11px]">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAMEPLAY SCREEN ==================== -->
+    <section id="tab-game" class="tab-view flex flex-1 flex-col justify-between bg-[#0f1118] px-3 pt-2.5 pb-1.5 overflow-hidden">
+      <!-- Top Gameplay HUD -->
+      <header class="w-full flex items-center justify-between gap-2 shrink-0 mb-1">
+        <button id="gameGemsBtn" type="button" class="pill-dark rounded-full pl-2 pr-1.5 py-1 flex items-center gap-1.5">
+          <span class="text-sm leading-none">💎</span>
+          <span class="gems-val text-xs sm:text-sm font-extrabold text-white tabular-nums">809</span>
+          <span class="w-4 h-4 rounded-full bg-emerald-500 text-white font-black text-[10px] flex items-center justify-center">+</span>
+        </button>
+
+        <div id="scoreDisplay" class="text-xl sm:text-2xl font-black text-white tracking-tight tabular-nums">0</div>
+
+        <div class="pill-dark rounded-full px-2.5 py-1 flex items-center gap-1.5">
+          <span class="text-sm leading-none">👑</span>
+          <span class="best-val text-xs sm:text-sm font-extrabold text-white tabular-nums">0</span>
+        </div>
+      </header>
+
+      <!-- Status / Mode Hint -->
+      <div class="w-full h-4 flex items-center justify-center shrink-0">
+        <span id="statusText" class="text-[11px] font-semibold text-slate-400 tracking-wide">Tap or drag a column to shoot</span>
+      </div>
+
+      <!-- 5x6 Vertical Board Canvas -->
+      <main id="boardWrapper" class="relative w-full flex-1 min-h-0 flex items-center justify-center">
+        <canvas id="gameCanvas" class="block touch-none cursor-pointer"></canvas>
+      </main>
+
+      <!-- Shooter Controls Row (Free Gems + Combo + Current/Next + Pause) -->
+      <div class="w-full shrink-0 pt-1">
+        <div class="flex items-center justify-between px-1 mb-2">
+          <!-- Left: Free Gems & Combo -->
+          <div class="flex items-center gap-3">
+            <button id="freeGemsBtn" type="button" class="flex flex-col items-center group">
+              <div class="relative w-9 h-9 rounded-xl bg-indigo-600/40 border border-indigo-400/50 flex items-center justify-center text-lg group-active:scale-95 transition">
+                🎬
+                <span class="absolute -bottom-1 -left-1 px-1 rounded bg-emerald-500 text-[8px] font-black text-white">+117</span>
+              </div>
+              <span class="text-[10px] font-bold text-slate-300 mt-0.5">💎+117</span>
+            </button>
+
+            <div class="flex flex-col items-center">
+              <div class="relative w-9 h-9 rounded-full border-2 border-slate-700 flex items-center justify-center text-base">
+                <span id="comboGiftIcon">🎁</span>
+              </div>
+              <span id="comboMeterText" class="text-[9px] font-extrabold text-slate-300 tracking-wider mt-0.5">COMBO</span>
+            </div>
+          </div>
+
+          <!-- Center: Current Block + Next Preview -->
+          <div class="flex items-center gap-2">
+            <div id="shooterCurrentBox" class="w-14 h-14 rounded-2xl border-2 border-white/80 flex items-center justify-center text-base font-black text-white shadow-lg transition-transform" style="background:#ef5350;">
+              131K
+            </div>
+            <div class="flex flex-col items-center">
+              <div id="shooterNextBox" class="relative w-9 h-9 rounded-xl flex items-center justify-center text-[11px] font-black text-white border border-white/20" style="background:#263248;">
+                <span id="shooterNextLabel">?</span>
+                <span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] font-black flex items-center justify-center">+</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Pause Button -->
+          <div class="flex items-center gap-2">
+            <button id="pauseBtn" type="button" aria-label="Pause Game"
+              class="w-10 h-10 rounded-xl bg-[#222634] border border-white/10 flex items-center justify-center text-white font-black text-sm hover:bg-slate-700 active:scale-95 transition">
+              ❚❚
+            </button>
+          </div>
+        </div>
+
+        <!-- 3 Gem Boosters -->
+        <div class="grid grid-cols-3 gap-2.5 px-4 mb-2">
+          <button id="hammerBtn" type="button" class="booster-btn flex flex-col items-center gap-1 py-1 rounded-xl border border-transparent">
+            <div class="w-11 h-11 rounded-xl bg-[#202432] border border-white/10 flex items-center justify-center text-xl shadow">🔨</div>
+            <span class="text-[11px] font-bold text-slate-300">💎 <span id="hammerCost">320</span></span>
+          </button>
+
+          <button id="swapBtn" type="button" class="booster-btn flex flex-col items-center gap-1 py-1 rounded-xl border border-transparent">
+            <div class="w-11 h-11 rounded-xl bg-[#202432] border border-white/10 flex items-center justify-center text-xl shadow">⇄</div>
+            <span class="text-[11px] font-bold text-slate-300">💎 <span id="swapCost">345</span></span>
+          </button>
+
+          <button id="undoBtn" type="button" class="booster-btn flex flex-col items-center gap-1 py-1 rounded-xl border border-transparent disabled:opacity-40">
+            <div class="w-11 h-11 rounded-xl bg-[#202432] border border-white/10 flex items-center justify-center text-xl shadow">↩️</div>
+            <span class="text-[11px] font-bold text-slate-300">💎 <span id="undoCost">160</span></span>
+          </button>
+        </div>
+
+        <!-- Bottom Donation Strip (replaces ad banner cleanly) -->
+        <div class="w-full rounded-xl bg-[#181c28] border border-emerald-500/25 px-2.5 py-1.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="w-5 h-5 rounded-md bg-emerald-500/20 text-emerald-300 text-[11px] font-black flex items-center justify-center shrink-0">₮</span>
+            <div class="truncate text-[10px] font-semibold text-slate-300">
+              <span class="text-emerald-300 font-bold">Donate USDT (TRC20):</span>
+              <span class="font-mono text-slate-200">TE5jGt6oHhyfYU4kiUTsXCC2t35hctRM45</span>
+            </div>
+          </div>
+          <button id="copyUsdtGameBtn" type="button"
+            class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[10px] transition active:scale-95">
+            Copy
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BOTTOM NAVIGATION BAR (Shown on non-game tabs) ==================== -->
+    <nav id="bottomNav" class="hidden w-full h-14 bg-[#161923] border-t border-white/10 grid grid-cols-5 items-center shrink-0">
+      <button type="button" data-tab="leaderboard" class="nav-btn flex flex-col items-center justify-center text-lg">📊</button>
+      <button type="button" data-tab="store" class="nav-btn flex flex-col items-center justify-center text-lg">🛒</button>
+      <button type="button" data-tab="home" class="nav-btn flex flex-col items-center justify-center text-lg">🏠</button>
+      <button type="button" data-tab="explore" class="nav-btn flex flex-col items-center justify-center text-lg">🎮</button>
+      <button type="button" data-tab="profile" class="nav-btn flex flex-col items-center justify-center text-lg">👤</button>
+    </nav>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pauseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm px-4">
+    <div class="modal-pop bg-[#1b1e2b] w-full max-w-xs rounded-2xl p-5 text-center shadow-2xl border border-white/10">
+      <h2 class="text-xl font-black text-white mb-4">Game Paused</h2>
+      <div class="flex flex-col gap-2.5">
+        <button id="resumeBtn" type="button" class="w-full py-2.5 rounded-xl font-extrabold text-sm bg-emerald-500 text-white hover:bg-emerald-400 transition">Resume</button>
+        <button id="pauseSoundBtn" type="button" class="w-full py-2.5 rounded-xl font-bold text-sm bg-slate-800 text-slate-200 hover:bg-slate-700 transition">Sound: ON</button>
+        <button id="pauseRestartBtn" type="button" class="w-full py-2.5 rounded-xl font-bold text-sm bg-slate-800 text-slate-200 hover:bg-slate-700 transition">Restart Stage</button>
+        <button id="pauseHomeBtn" type="button" class="w-full py-2.5 rounded-xl font-bold text-sm bg-slate-800 text-slate-200 hover:bg-slate-700 transition">Home Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameOverModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm px-4">
+    <div class="modal-pop bg-[#1b1e2b] w-full max-w-xs rounded-2xl p-6 text-center shadow-2xl border border-white/10">
+      <div class="text-3xl mb-2">🧱</div>
+      <h2 class="text-xl font-black text-white mb-1">Board Full!</h2>
+      <p class="text-xs text-slate-400 mb-4">No more moves available.</p>
+      <div class="grid grid-cols-2 gap-2 mb-4">
+        <div class="rounded-xl bg-[#12141c] p-2.5 border border-white/5">
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Score</div>
+          <div id="modalFinalScore" class="text-base font-black text-white tabular-nums">0</div>
+        </div>
+        <div class="rounded-xl bg-[#12141c] p-2.5 border border-white/5">
+          <div class="text-[10px] font-bold text-amber-400 uppercase">Best</div>
+          <div id="modalBestScore" class="text-base font-black text-amber-300 tabular-nums">0</div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button id="reviveBtn" type="button" class="w-full py-2.5 rounded-xl font-extrabold text-sm bg-emerald-500 text-white hover:bg-emerald-400 transition">Revive (Clear Bottom 2 Rows)</button>
+        <button id="playAgainBtn" type="button" class="w-full py-2.5 rounded-xl font-extrabold text-sm bg-sky-500 text-white hover:bg-sky-400 transition">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Name Modal -->
+  <div id="nameModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm px-4">
+    <div class="modal-pop bg-[#1b1e2b] w-full max-w-xs rounded-2xl p-5 shadow-2xl border border-white/10">
+      <h2 class="text-base font-black text-white mb-3">Change Player Name</h2>
+      <input id="nameInput" type="text" maxlength="16" class="w-full rounded-xl bg-[#11131b] border border-white/15 px-3 py-2 text-sm font-bold text-white outline-none focus:border-emerald-400 mb-3" placeholder="Enter name..." />
+      <div class="grid grid-cols-2 gap-2">
+        <button id="cancelNameBtn" type="button" class="py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">Cancel</button>
+        <button id="saveNameBtn" type="button" class="py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastEl" class="fixed top-14 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-xs shadow-xl">
+    Copied!
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const COLS = 5;
+      const ROWS = 6;
+      const STORAGE_KEY = 'm2_blocks_pro_v2';
+      const USDT_ADDRESS = 'TE5jGt6oHhyfYU4kiUTsXCC2t35hctRM45';
+
+      // Exact Color Palette matching M2 Blocks screenshots & video
+      const TILE_COLORS = {
+        2:        { bg: '#2196F3', top: '#42A5F5' },
+        4:        { bg: '#5C6BC0', top: '#7986CB' },
+        8:        { bg: '#00ACC1', top: '#26C6DA' },
+        16:       { bg: '#4CAF50', top: '#66BB6A' },
+        32:       { bg: '#FBC02D', top: '#FDD835' },
+        64:       { bg: '#A93247', top: '#C04459' },
+        128:      { bg: '#EF5350', top: '#FF6E6A' },
+        256:      { bg: '#4DB6AC', top: '#64C7BE' },
+        512:      { bg: '#EF6C00', top: '#FB8C00' },
+        1024:     { bg: '#7B1FA2', top: '#9C27B0' },
+        2048:     { bg: '#D49A6A', top: '#E5B084' },
+        4096:     { bg: '#9575CD', top: '#B39DDB' },
+        8192:     { bg: '#C2185B', top: '#D81B60' },
+        16384:    { bg: '#43A047', top: '#58B95C' },
+        32768:    { bg: '#F5B041', top: '#F8C471' },
+        65536:    { bg: '#9E2A3B', top: '#B8394C' },
+        131072:   { bg: '#EF5350', top: '#F76B68' },
+        262144:   { bg: '#4DB6AC', top: '#66C9C0' },
+        524288:   { bg: '#EF6C00', top: '#FB8C00' },
+        1048576:  { bg: '#7B1FA2', top: '#9C27B0' },
+        2097152:  { bg: '#D49A6A', top: '#E5B084' },
+        4194304:  { bg: '#B388EB', top: '#C7A4F5' },
+        8388608:  { bg: '#B388EB', top: '#C7A4F5' },
+        16777216: { bg: '#1565C0', top: '#1E88E5' },
+        33554432: { bg: '#C2185B', top: '#E91E63' }
+      };
+
+      function getTileColors(val) {
+        if (TILE_COLORS[val]) return TILE_COLORS[val];
+        const idx = Math.round(Math.log2(val));
+        const keys = [16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192];
+        return TILE_COLORS[keys[idx % keys.length]];
+      }
+
+      // Format numbers exactly like M2 Blocks: 16K, 32K, 65K, 131K, 262K, 524K, 1M, 2M, 8M, 16M, 33M
+      function formatBlockValue(n) {
+        if (n >= 1048576) {
+          return Math.floor(n / 1048576) + 'M';
+        }
+        if (n >= 16384) {
+          return Math.floor(n / 1000) + 'K';
+        }
+        return String(n);
+      }
+
+      function formatScore(n) {
+        if (n >= 1000000) {
+          return Math.floor(n / 1000).toLocaleString() + 'K';
+        }
+        return n.toLocaleString();
+      }
+
+      // --- Web Audio ---
+      const AudioEngine = {
+        ctx: null,
+        muted: false,
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        },
+        playTone(freq, dur, type = 'sine', vol = 0.12, delay = 0) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur);
+        },
+        shoot() { this.playTone(270, 0.08, 'triangle', 0.1); },
+        merge(combo = 1) {
+          const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+          const f = notes[Math.min(combo - 1, notes.length - 1)];
+          this.playTone(f, 0.15, 'sine', 0.13);
+          this.playTone(f * 1.5, 0.11, 'triangle', 0.05, 0.03);
+        },
+        smash() { this.playTone(130, 0.14, 'sawtooth', 0.11); },
+        swap() { this.playTone(460, 0.09, 'sine', 0.09); },
+        error() { this.playTone(170, 0.1, 'sawtooth', 0.07); }
+      };
+
+      // --- State ---
+      let grid = createEmptyGrid();
+      let score = 0;
+      let bestScore = 0;
+      let gems = 809;
+      let playerName = 'Guest-M2';
+      let currentBlock = 16;
+      let nextBlock = 32;
+      let comboProgress = 0;
+      let undoStack = [];
+      let reviveUsed = false;
+      let isGameOver = false;
+      let isBusy = false;
+      let activeMode = null; // null | 'hammer' | 'swap'
+      let swapFirstCell = null;
+      let hoverCol = 2;
+      let isPointerDown = false;
+      let shakeCol = -1;
+      let shakeTimer = 0;
+      let tileAnimScale = createEmptyGrid(1);
+      let shootingBlock = null;
+      let particles = [];
+      let floatingTexts = [];
+      let currentTab = 'game';
+      let lbTab = 'global';
+
+      const BOOSTER_COSTS = { hammer: 320, swap: 345, undo: 160 };
+
+      // --- DOM Refs ---
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const boardWrapper = document.getElementById('boardWrapper');
+      const bottomNav = document.getElementById('bottomNav');
+      const scoreDisplay = document.getElementById('scoreDisplay');
+      const statusText = document.getElementById('statusText');
+      const shooterCurrentBox = document.getElementById('shooterCurrentBox');
+      const shooterNextBox = document.getElementById('shooterNextBox');
+      const shooterNextLabel = document.getElementById('shooterNextLabel');
+      const comboMeterText = document.getElementById('comboMeterText');
+
+      const hammerBtn = document.getElementById('hammerBtn');
+      const swapBtn = document.getElementById('swapBtn');
+      const undoBtn = document.getElementById('undoBtn');
+
+      const pauseModal = document.getElementById('pauseModal');
+      const gameOverModal = document.getElementById('gameOverModal');
+      const nameModal = document.getElementById('nameModal');
+      const toastEl = document.getElementById('toastEl');
+
+      let layout = { width: 360, height: 440, dpr: 1, padX: 6, padTop: 6, cellSize: 64, gap: 6, gridLeft: 6, gridTop: 6, gridWidth: 348, gridHeight: 428 };
+      let animFrameId = null;
+      let lastTime = 0;
+
+      function createEmptyGrid(v = 0) {
+        return Array.from({ length: ROWS }, () => Array(COLS).fill(v));
+      }
+
+      function cloneGrid(g) {
+        return g.map(r => r.slice());
+      }
+
+      function getHighestTileOnBoard() {
+        let maxV = 2;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (grid[r][c] > maxV) maxV = grid[r][c];
+          }
+        }
+        return maxV;
+      }
+
+      function generateSpawnValue() {
+        const maxT = getHighestTileOnBoard();
+        if (maxT >= 1048576) {
+          const p = [16384, 32768, 65536, 131072, 262144];
+          return p[Math.floor(Math.random() * p.length)];
+        }
+        if (maxT >= 16384) {
+          const p = [512, 1024, 2048, 4096, 8192];
+          return p[Math.floor(Math.random() * p.length)];
+        }
+        if (maxT >= 1024) {
+          const p = [32, 64, 128, 256, 512];
+          return p[Math.floor(Math.random() * p.length)];
+        }
+        const p = [2, 4, 8, 16, 32, 64];
+        return p[Math.floor(Math.random() * p.length)];
+      }
+
+      // --- Persistence ---
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            grid, score, bestScore, gems, playerName, currentBlock, nextBlock, reviveUsed, isGameOver
+          }));
+        } catch (e) {}
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const d = JSON.parse(raw);
+          if (!d || !Array.isArray(d.grid) || d.grid.length !== ROWS) return false;
+          grid = d.grid;
+          score = Number(d.score) || 0;
+          bestScore = Number(d.bestScore) || 0;
+          gems = Number(d.gems) ?? 809;
+          playerName = d.playerName || 'Guest-M2';
+          currentBlock = Number(d.currentBlock) || 16;
+          nextBlock = Number(d.nextBlock) || 32;
+          reviveUsed = Boolean(d.reviveUsed);
+          isGameOver = Boolean(d.isGameOver);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function startNewGame(mode = 'classic') {
+        grid = createEmptyGrid(0);
+        tileAnimScale = createEmptyGrid(1);
+        score = 0;
+        undoStack = [];
+        reviveUsed = false;
+        isGameOver = false;
+        isBusy = false;
+        activeMode = null;
+        swapFirstCell = null;
+        shootingBlock = null;
+        particles = [];
+        floatingTexts = [];
+
+        if (mode === 'high') {
+          grid[0] = [64, 512, 256, 128, 64];
+          grid[1] = [32, 128, 64, 0, 32];
+          currentBlock = 64;
+          nextBlock = 128;
+        } else {
+          grid[0] = [16, 128, 64, 32, 16];
+          grid[1] = [0, 32, 0, 64, 0];
+          currentBlock = 16;
+          nextBlock = 32;
+        }
+        gameOverModal.classList.add('hidden');
+        gameOverModal.classList.remove('flex');
+        updateUI();
+        setStatus('Tap or drag a column to shoot');
+        saveState();
+      }
+
+      // --- Tabs & Navigation ---
+      function switchTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll('.tab-view').forEach(el => {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        });
+        const target = document.getElementById(`tab-${tab}`);
+        if (target) {
+          target.classList.remove('hidden');
+          target.classList.add('flex');
+        }
+        const showNav = tab !== 'game';
+        bottomNav.classList.toggle('hidden', !showNav);
+        bottomNav.classList.toggle('grid', showNav);
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+
+        if (tab === 'game') {
+          setTimeout(resizeCanvas, 20);
+        } else if (tab === 'leaderboard') {
+          renderLeaderboard();
+        }
+        updateUI();
+      }
+
+      // --- Canvas Sizing ---
+      function resizeCanvas() {
+        const rect = boardWrapper.getBoundingClientRect();
+        const availW = Math.max(240, Math.floor(rect.width));
+        const availH = Math.max(260, Math.floor(rect.height));
+
+        const gap = Math.max(5, Math.min(8, Math.floor(availW * 0.018)));
+        const padX = 6;
+        const padTop = 6;
+        const maxCellW = Math.floor((availW - padX * 2 - gap * (COLS - 1)) / COLS);
+        const maxCellH = Math.floor((availH - padTop * 2 - gap * (ROWS - 1)) / ROWS);
+        const cellSize = Math.max(36, Math.min(maxCellW, maxCellH, 74));
+
+        const gridWidth = cellSize * COLS + gap * (COLS - 1);
+        const gridHeight = cellSize * ROWS + gap * (ROWS - 1);
+        const canvasW = gridWidth + padX * 2;
+        const canvasH = gridHeight + padTop * 2;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(canvasW * dpr);
+        canvas.height = Math.floor(canvasH * dpr);
+        canvas.style.width = canvasW + 'px';
+        canvas.style.height = canvasH + 'px';
+
+        layout = { width: canvasW, height: canvasH, dpr, padX, padTop, cellSize, gap, gridLeft: padX, gridTop: padTop, gridWidth, gridHeight };
+      }
+
+      function cellRect(r, c) {
+        return {
+          x: layout.gridLeft + c * (layout.cellSize + layout.gap),
+          y: layout.gridTop + r * (layout.cellSize + layout.gap),
+          size: layout.cellSize
+        };
+      }
+
+      function pointToCell(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const col = Math.floor((x - layout.gridLeft + layout.gap / 2) / (layout.cellSize + layout.gap));
+        const row = Math.floor((y - layout.gridTop + layout.gap / 2) / (layout.cellSize + layout.gap));
+        return {
+          col: Math.max(0, Math.min(COLS - 1, col)),
+          row,
+          inGrid: col >= 0 && col < COLS && row >= 0 && row < ROWS
+        };
+      }
+
+      // --- Gameplay Logic ---
+      function getLandingRow(col) {
+        for (let r = 0; r < ROWS; r++) {
+          if (grid[r][col] === 0) return r;
+        }
+        return -1;
+      }
+
+      function pushUndo() {
+        undoStack.push({ grid: cloneGrid(grid), score, currentBlock, nextBlock });
+        if (undoStack.length > 15) undoStack.shift();
+      }
+
+      function shootIntoColumn(col) {
+        if (isBusy || isGameOver || activeMode !== null || currentTab !== 'game') return;
+
+        const targetRow = getLandingRow(col);
+        const canMergeBottom = targetRow === -1 && grid[ROWS - 1][col] === currentBlock;
+
+        if (targetRow === -1 && !canMergeBottom) {
+          AudioEngine.error();
+          shakeCol = col;
+          shakeTimer = 0.22;
+          setStatus('Column full! Try another column', 'text-rose-400');
+          return;
+        }
+
+        pushUndo();
+        isBusy = true;
+        AudioEngine.shoot();
+
+        const destRow = canMergeBottom ? ROWS - 1 : targetRow;
+        const destRect = cellRect(destRow, col);
+
+        shootingBlock = {
+          col,
+          val: currentBlock,
+          y: layout.height - layout.cellSize * 0.6,
+          targetRow: destRow,
+          targetY: destRect.y,
+          instantMerge: canMergeBottom,
+          speed: Math.max(1500, layout.gridHeight * 4.8)
+        };
+
+        currentBlock = nextBlock;
+        nextBlock = generateSpawnValue();
+        updateUI();
+      }
+
+      function finishShot() {
+        const { col, val, targetRow, instantMerge } = shootingBlock;
+        shootingBlock = null;
+
+        if (instantMerge) {
+          const newVal = val * 2;
+          grid[targetRow][col] = newVal;
+          tileAnimScale[targetRow][col] = 1.25;
+          addScore(newVal, 1);
+          spawnParticles(targetRow, col, newVal, 14);
+          spawnFloatingText(targetRow, col, `+${formatBlockValue(newVal)}`, '#ffffff');
+          AudioEngine.merge(1);
+          runGravityAndChain(2, targetRow, col);
+        } else {
+          grid[targetRow][col] = val;
+          tileAnimScale[targetRow][col] = 1.12;
+          resolveMergesFrom(targetRow, col, 1);
+        }
+      }
+
+      function findConnectedMatches(sr, sc) {
+        const val = grid[sr][sc];
+        if (!val) return [];
+        const visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+        const q = [[sr, sc]];
+        const group = [];
+        visited[sr][sc] = true;
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        while (q.length) {
+          const [r, c] = q.shift();
+          group.push([r, c]);
+          for (const [dr, dc] of dirs) {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !visited[nr][nc] && grid[nr][nc] === val) {
+              visited[nr][nc] = true;
+              q.push([nr, nc]);
+            }
+          }
+        }
+        return group;
+      }
+
+      function resolveMergesFrom(anchorR, anchorC, combo) {
+        const group = findConnectedMatches(anchorR, anchorC);
+        if (group.length >= 2) {
+          const baseVal = grid[anchorR][anchorC];
+          const mult = Math.pow(2, Math.min(group.length - 1, 3));
+          const newVal = baseVal * mult;
+
+          for (const [r, c] of group) {
+            grid[r][c] = 0;
+            spawnParticles(r, c, baseVal, 7);
+          }
+
+          let destR = anchorR;
+          for (const [r, c] of group) {
+            if (c === anchorC && r < destR) destR = r;
+          }
+          grid[destR][anchorC] = newVal;
+          tileAnimScale[destR][anchorC] = 1.28;
+
+          const pts = addScore(newVal, combo);
+          spawnFloatingText(destR, anchorC, `+${formatBlockValue(pts)}`, '#ffffff');
+          if (combo >= 2) {
+            comboProgress = Math.min(5, comboProgress + 1);
+            gems += 5;
+            if (comboProgress >= 5) {
+              comboProgress = 0;
+              gems += 25;
+              showToast('COMBO GIFT! +25 💎');
+            }
+          }
+          AudioEngine.merge(combo);
+          runGravityAndChain(combo + 1, destR, anchorC);
+        } else {
+          scanBoardForChain(combo);
+        }
+      }
+
+      function applyUpwardGravity() {
+        for (let c = 0; c < COLS; c++) {
+          let w = 0;
+          for (let r = 0; r < ROWS; r++) {
+            if (grid[r][c] !== 0) {
+              if (r !== w) {
+                grid[w][c] = grid[r][c];
+                grid[r][c] = 0;
+                tileAnimScale[w][c] = 1.06;
+              }
+              w++;
+            }
+          }
+        }
+      }
+
+      function runGravityAndChain(nextCombo, pr = -1, pc = -1) {
+        applyUpwardGravity();
+        setTimeout(() => {
+          if (pr >= 0 && pc >= 0 && grid[pr][pc] !== 0) {
+            if (findConnectedMatches(pr, pc).length >= 2) {
+              resolveMergesFrom(pr, pc, nextCombo);
+              return;
+            }
+          }
+          scanBoardForChain(nextCombo);
+        }, 160);
+      }
+
+      function scanBoardForChain(combo) {
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (grid[r][c] !== 0 && findConnectedMatches(r, c).length >= 2) {
+              resolveMergesFrom(r, c, combo);
+              return;
+            }
+          }
+        }
+        isBusy = false;
+        checkGameOver();
+        updateUI();
+        saveState();
+      }
+
+      function addScore(val, combo) {
+        const pts = val * combo;
+        score += pts;
+        if (score > bestScore) bestScore = score;
+        if (val >= 2048) gems += 3;
+        updateUI();
+        return pts;
+      }
+
+      function checkGameOver() {
+        for (let c = 0; c < COLS; c++) {
+          if (getLandingRow(c) !== -1) return false;
+          if (grid[ROWS - 1][c] === currentBlock) return false;
+        }
+        isGameOver = true;
+        document.getElementById('modalFinalScore').textContent = formatScore(score);
+        document.getElementById('modalBestScore').textContent = formatScore(bestScore);
+        document.getElementById('reviveBtn').classList.toggle('hidden', reviveUsed);
+        gameOverModal.classList.remove('hidden');
+        gameOverModal.classList.add('flex');
+        return true;
+      }
+
+      // --- Boosters (Gem Powered) ---
+      function toggleBoosterMode(mode) {
+        if (isBusy || isGameOver) return;
+        if (activeMode === mode) {
+          activeMode = null;
+          swapFirstCell = null;
+          setStatus('Tap or drag a column to shoot');
+        } else {
+          if (gems < BOOSTER_COSTS[mode]) {
+            AudioEngine.error();
+            showToast('Not enough Gems! Tap +117 💎');
+            return;
+          }
+          activeMode = mode;
+          swapFirstCell = null;
+          setStatus(mode === 'hammer' ? 'Tap a block to Smash!' : 'Select 1st block to Swap', 'text-sky-400');
+        }
+        updateUI();
+      }
+
+      function handleBoardBoosterClick(r, c) {
+        if (!grid[r][c]) return;
+        if (activeMode === 'hammer') {
+          if (gems < BOOSTER_COSTS.hammer) return;
+          pushUndo();
+          gems -= BOOSTER_COSTS.hammer;
+          const val = grid[r][c];
+          grid[r][c] = 0;
+          activeMode = null;
+          isBusy = true;
+          AudioEngine.smash();
+          spawnParticles(r, c, val, 16);
+          setStatus('Smashed!', 'text-sky-300');
+          updateUI();
+          runGravityAndChain(1);
+        } else if (activeMode === 'swap') {
+          if (!swapFirstCell) {
+            swapFirstCell = { r, c };
+            setStatus('Select 2nd block to Swap', 'text-emerald-400');
+          } else {
+            if (swapFirstCell.r === r && swapFirstCell.c === c) {
+              swapFirstCell = null;
+              setStatus('Select 1st block to Swap', 'text-emerald-400');
+              return;
+            }
+            if (gems < BOOSTER_COSTS.swap) return;
+            pushUndo();
+            gems -= BOOSTER_COSTS.swap;
+            const tmp = grid[swapFirstCell.r][swapFirstCell.c];
+            grid[swapFirstCell.r][swapFirstCell.c] = grid[r][c];
+            grid[r][c] = tmp;
+            tileAnimScale[swapFirstCell.r][swapFirstCell.c] = 1.18;
+            tileAnimScale[r][c] = 1.18;
+            activeMode = null;
+            swapFirstCell = null;
+            isBusy = true;
+            AudioEngine.swap();
+            setStatus('Swapped!', 'text-emerald-300');
+            updateUI();
+            setTimeout(() => scanBoardForChain(1), 160);
+          }
+        }
+      }
+
+      function handleUndo() {
+        if (isBusy || isGameOver || undoStack.length === 0) return;
+        if (gems < BOOSTER_COSTS.undo) {
+          AudioEngine.error();
+          showToast('Need 160 💎 for Undo');
+          return;
+        }
+        const prev = undoStack.pop();
+        gems -= BOOSTER_COSTS.undo;
+        grid = prev.grid;
+        score = prev.score;
+        currentBlock = prev.currentBlock;
+        nextBlock = prev.nextBlock;
+        activeMode = null;
+        swapFirstCell = null;
+        AudioEngine.swap();
+        updateUI();
+        saveState();
+      }
+
+      // --- Particles & Text ---
+      function spawnParticles(r, c, val, count = 10) {
+        const rct = cellRect(r, c);
+        const cx = rct.x + rct.size / 2, cy = rct.y + rct.size / 2;
+        const col = getTileColors(val).top;
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 50 + Math.random() * 170;
+          particles.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: 2.5 + Math.random() * 4, color: i % 2 === 0 ? col : '#fff', life: 1 });
+        }
+      }
+
+      function spawnFloatingText(r, c, text, color = '#ffffff') {
+        const rct = cellRect(r, c);
+        floatingTexts.push({ x: rct.x + rct.size / 2, y: rct.y + rct.size + 10, text, color, life: 1 });
+      }
+
+      // --- UI Sync ---
+      function setStatus(msg, cls = 'text-slate-400') {
+        statusText.textContent = msg;
+        statusText.className = `text-[11px] font-semibold tracking-wide ${cls}`;
+      }
+
+      function updateUI() {
+        scoreDisplay.textContent = formatScore(score);
+        document.querySelectorAll('.best-val').forEach(el => el.textContent = formatScore(bestScore));
+        document.querySelectorAll('.gems-val').forEach(el => el.textContent = gems.toLocaleString());
+
+        const high = getHighestTileOnBoard();
+        const highLabel = formatBlockValue(high);
+        const homeTile = document.getElementById('homeHighestTile');
+        const col = getTileColors(high);
+        homeTile.textContent = highLabel;
+        homeTile.style.background = `linear-gradient(135deg, ${col.top}, ${col.bg})`;
+        document.getElementById('profileHighestVal').textContent = highLabel;
+        document.getElementById('myPlayerName').textContent = playerName;
+        document.getElementById('profileNameDisplay').textContent = playerName;
+
+        // Shooter DOM preview
+        const curCol = getTileColors(currentBlock);
+        shooterCurrentBox.textContent = formatBlockValue(currentBlock);
+        shooterCurrentBox.style.background = `linear-gradient(135deg, ${curCol.top}, ${curCol.bg})`;
+
+        const nxtCol = getTileColors(nextBlock);
+        shooterNextBox.style.background = `linear-gradient(135deg, ${nxtCol.top}, ${nxtCol.bg})`;
+        shooterNextLabel.textContent = formatBlockValue(nextBlock);
+
+        comboMeterText.textContent = comboProgress > 0 ? `COMBO ${comboProgress}/5` : 'COMBO';
+
+        hammerBtn.classList.toggle('booster-active', activeMode === 'hammer');
+        swapBtn.classList.toggle('booster-active', activeMode === 'swap');
+        undoBtn.disabled = undoStack.length === 0 || isGameOver;
+      }
+
+      // --- Leaderboard Renderer ---
+      function renderLeaderboard() {
+        const list = document.getElementById('lbList');
+        const globalData = [
+          { rank: 1, name: 'FerdiVira', flag: '🇺🇸', score: '4,294M', bg: 'from-amber-700/40 to-[#1a1d29]', badge: 'bg-amber-400 text-slate-950' },
+          { rank: 2, name: 'キモサベ', flag: '🇯🇵', score: '188,017K', bg: 'from-slate-600/35 to-[#1a1d29]', badge: 'bg-slate-300 text-slate-950' },
+          { rank: 3, name: 'bongICC', flag: '🇻🇳', score: '145,163K', bg: 'from-orange-700/35 to-[#1a1d29]', badge: 'bg-amber-600 text-white' },
+          { rank: 4, name: 'таек', flag: '🇷🇺', score: '136,110K' },
+          { rank: 5, name: 'egen', flag: '🇨🇦', score: '134,199K' },
+          { rank: 6, name: 'Guest-Z33FL', flag: '🇧🇩', score: '98,420K' }
+        ];
+        const countryData = [
+          { rank: 1, name: 'Guest-Z33FL', flag: '🇧🇩', score: '188,170K', bg: 'from-amber-700/40 to-[#1a1d29]', badge: 'bg-amber-400 text-slate-950' },
+          { rank: 2, name: 'Guest-5N7Z7', flag: '🇧🇩', score: '178,948K', bg: 'from-slate-600/35 to-[#1a1d29]', badge: 'bg-slate-300 text-slate-950' },
+          { rank: 3, name: 'zia03857', flag: '🇧🇩', score: '124,689K', bg: 'from-orange-700/35 to-[#1a1d29]', badge: 'bg-amber-600 text-white' },
+          { rank: 4, name: 'Guest-5CYAA', flag: '🇧🇩', score: '39,412K' },
+          { rank: 5, name: 'Guest-VFVTA', flag: '🇧🇩', score: '29,284K' }
+        ];
+        const rows = lbTab === 'global' ? globalData : countryData;
+        list.innerHTML = rows.map(r => `
+          <div class="rounded-2xl bg-gradient-to-r ${r.bg || 'from-[#1a1d29] to-[#1a1d29]'} px-3 py-2.5 flex items-center justify-between border border-white/5">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full ${r.badge || 'text-slate-300'} flex items-center justify-center text-xs font-black">${r.rank}</span>
+              <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-sm">👤</div>
+              <div>
+                <div class="text-xs font-extrabold text-white">${r.name}</div>
+                <div class="text-[10px]">${r.flag}</div>
+              </div>
+            </div>
+            <div class="rounded-full bg-black/30 px-2.5 py-1 flex items-center gap-1">
+              <span class="text-xs">👑</span>
+              <span class="text-xs font-black text-white">${r.score}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // --- Copy USDT Helper ---
+      function copyUsdtAddress() {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(USDT_ADDRESS).then(() => showToast('USDT TRC20 Address Copied!')).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      }
+      function fallbackCopy() {
+        const ta = document.createElement('textarea');
+        ta.value = USDT_ADDRESS;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        showToast('USDT TRC20 Address Copied!');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2000);
+      }
+
+      // --- Canvas Drawing ---
+      function drawRoundedRect(x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      function drawTile(x, y, size, val, scale = 1, alpha = 1, isHighest = false, isSelected = false) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(x + size / 2, y + size / 2);
+        ctx.scale(scale, scale);
+
+        const half = size / 2;
+        const rad = Math.max(8, size * 0.16);
+        const col = getTileColors(val);
+
+        if (isSelected) {
+          ctx.shadowColor = '#34d399';
+          ctx.shadowBlur = 16;
+        }
+
+        const grad = ctx.createLinearGradient(0, -half, 0, half);
+        grad.addColorStop(0, col.top);
+        grad.addColorStop(1, col.bg);
+
+        drawRoundedRect(-half, -half, size, size, rad);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        if (isHighest || isSelected) {
+          ctx.shadowBlur = 0;
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = isSelected ? '#6ee7b7' : '#fbbf24';
+          ctx.stroke();
+        }
+
+        const label = formatBlockValue(val);
+        let ratio = 0.38;
+        if (label.length === 3) ratio = 0.33;
+        else if (label.length >= 4) ratio = 0.27;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `800 ${Math.floor(size * ratio)}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 0, isHighest ? 4 : 1);
+
+        if (isHighest) {
+          ctx.font = `${Math.floor(size * 0.24)}px Inter, sans-serif`;
+          ctx.fillText('👑', 0, -half + size * 0.2);
+        }
+
+        ctx.restore();
+      }
+
+      function render(ts) {
+        const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+        lastTime = ts;
+
+        if (shootingBlock) {
+          shootingBlock.y -= shootingBlock.speed * dt;
+          if (shootingBlock.y <= shootingBlock.targetY) finishShot();
+        }
+        if (shakeTimer > 0) {
+          shakeTimer = Math.max(0, shakeTimer - dt);
+          if (shakeTimer === 0) shakeCol = -1;
+        }
+
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (tileAnimScale[r][c] !== 1) {
+              tileAnimScale[r][c] += (1 - tileAnimScale[r][c]) * Math.min(1, dt * 14);
+              if (Math.abs(tileAnimScale[r][c] - 1) < 0.005) tileAnimScale[r][c] = 1;
+            }
+          }
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          p.vx *= 0.93; p.vy *= 0.93;
+          p.life -= 2.2 * dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 28 * dt;
+          ft.life -= 1.2 * dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        ctx.save();
+        ctx.scale(layout.dpr, layout.dpr);
+        ctx.clearRect(0, 0, layout.width, layout.height);
+
+        // Draw 5 Vertical Column Lanes (exactly like M2 Blocks)
+        const highestVal = getHighestTileOnBoard();
+        for (let c = 0; c < COLS; c++) {
+          const shakeX = shakeCol === c ? Math.sin(shakeTimer * 60) * 4 : 0;
+          const lx = layout.gridLeft + c * (layout.cellSize + layout.gap) + shakeX;
+          const isHovered = !isGameOver && activeMode === null && hoverCol === c;
+
+          ctx.fillStyle = isHovered ? 'rgba(255, 255, 255, 0.05)' : '#161822';
+          drawRoundedRect(lx, layout.gridTop, layout.cellSize, layout.gridHeight, 10);
+          ctx.fill();
+
+          // Subtle colored aim tint when hovering/tapping
+          if (isHovered && !isBusy) {
+            const curCol = getTileColors(currentBlock).bg;
+            ctx.fillStyle = curCol + '22';
+            drawRoundedRect(lx, layout.gridTop, layout.cellSize, layout.gridHeight, 10);
+            ctx.fill();
+          }
+        }
+
+        // Draw Tiles
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const val = grid[r][c];
+            if (val > 0) {
+              const shakeX = shakeCol === c ? Math.sin(shakeTimer * 60) * 4 : 0;
+              const rct = cellRect(r, c);
+              const isHigh = val === highestVal && val >= 2048;
+              const isSel = swapFirstCell && swapFirstCell.r === r && swapFirstCell.c === c;
+              drawTile(rct.x + shakeX, rct.y, rct.size, val, tileAnimScale[r][c], 1, isHigh, isSel);
+            }
+          }
+        }
+
+        // Shooting block
+        if (shootingBlock) {
+          const colX = cellRect(0, shootingBlock.col).x;
+          drawTile(colX, shootingBlock.y, layout.cellSize, shootingBlock.val, 1.02, 1);
+        }
+
+        // Particles
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating Texts
+        for (const ft of floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.life);
+          ctx.fillStyle = ft.color;
+          ctx.font = '800 13px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+
+        ctx.restore();
+        animFrameId = requestAnimationFrame(render);
+      }
+
+      // --- Events ---
+      canvas.addEventListener('pointerdown', (e) => {
+        AudioEngine.init();
+        isPointerDown = true;
+        const info = pointToCell(e.clientX, e.clientY);
+        hoverCol = info.col;
+        if (activeMode !== null && info.inGrid) {
+          handleBoardBoosterClick(info.row, info.col);
+          isPointerDown = false;
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        hoverCol = pointToCell(e.clientX, e.clientY).col;
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (!isPointerDown) return;
+        isPointerDown = false;
+        const info = pointToCell(e.clientX, e.clientY);
+        hoverCol = info.col;
+        if (activeMode === null) shootIntoColumn(info.col);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (currentTab !== 'game' || isGameOver) return;
+        if (e.key >= '1' && e.key <= '5') {
+          hoverCol = Number(e.key) - 1;
+          shootIntoColumn(hoverCol);
+        } else if (e.key === 'ArrowLeft') {
+          hoverCol = Math.max(0, hoverCol - 1);
+        } else if (e.key === 'ArrowRight') {
+          hoverCol = Math.min(COLS - 1, hoverCol + 1);
+        } else if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          shootIntoColumn(hoverCol);
+        }
+      });
+
+      hammerBtn.addEventListener('click', () => toggleBoosterMode('hammer'));
+      swapBtn.addEventListener('click', () => toggleBoosterMode('swap'));
+      undoBtn.addEventListener('click', handleUndo);
+
+      document.getElementById('freeGemsBtn').addEventListener('click', () => {
+        gems += 117;
+        AudioEngine.merge(2);
+        showToast('+117 Gems Added!');
+        updateUI();
+        saveState();
+      });
+      document.getElementById('homeFreeGemsBtn').addEventListener('click', () => {
+        gems += 117;
+        AudioEngine.merge(2);
+        showToast('+117 Gems Added!');
+        updateUI();
+        saveState();
+      });
+      document.getElementById('claimStoreGemsBtn').addEventListener('click', () => {
+        gems += 150;
+        AudioEngine.merge(2);
+        showToast('+150 Gems Claimed!');
+        updateUI();
+        saveState();
+      });
+
+      // Nav & Tab buttons
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById('homePlayBtn').addEventListener('click', () => switchTab('game'));
+      document.getElementById('homeGemsBtn').addEventListener('click', () => switchTab('store'));
+      document.getElementById('gameGemsBtn').addEventListener('click', () => switchTab('store'));
+      document.getElementById('homeDonateBtn').addEventListener('click', () => switchTab('store'));
+      document.getElementById('homeDailyBtn').addEventListener('click', () => {
+        gems += 50;
+        showToast('Daily Bonus +50 💎!');
+        updateUI();
+        saveState();
+      });
+      document.getElementById('homeTasksBtn').addEventListener('click', () => showToast('Reach 2048+ to earn bonus Gems!'));
+
+      document.querySelectorAll('.mode-play-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          startNewGame(btn.dataset.modePlay);
+          switchTab('game');
+        });
+      });
+
+      document.querySelectorAll('.buy-booster-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cost = Number(btn.dataset.cost);
+          if (gems < cost) {
+            showToast('Not enough Gems!');
+            return;
+          }
+          showToast('Boosters activate directly in-game with 💎!');
+        });
+      });
+
+      // Pause Modal
+      document.getElementById('pauseBtn').addEventListener('click', () => {
+        pauseModal.classList.remove('hidden');
+        pauseModal.classList.add('flex');
+      });
+      document.getElementById('resumeBtn').addEventListener('click', () => {
+        pauseModal.classList.add('hidden');
+        pauseModal.classList.remove('flex');
+      });
+      document.getElementById('pauseSoundBtn').addEventListener('click', (e) => {
+        AudioEngine.muted = !AudioEngine.muted;
+        e.target.textContent = AudioEngine.muted ? 'Sound: OFF' : 'Sound: ON';
+      });
+      document.getElementById('pauseRestartBtn').addEventListener('click', () => {
+        pauseModal.classList.add('hidden');
+        pauseModal.classList.remove('flex');
+        startNewGame('classic');
+      });
+      document.getElementById('pauseHomeBtn').addEventListener('click', () => {
+        pauseModal.classList.add('hidden');
+        pauseModal.classList.remove('flex');
+        switchTab('home');
+      });
+
+      // Game Over Modal
+      document.getElementById('playAgainBtn').addEventListener('click', () => startNewGame('classic'));
+      document.getElementById('reviveBtn').addEventListener('click', () => {
+        if (reviveUsed) return;
+        reviveUsed = true;
+        for (let r = ROWS - 2; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) grid[r][c] = 0;
+        }
+        isGameOver = false;
+        gameOverModal.classList.add('hidden');
+        gameOverModal.classList.remove('flex');
+        updateUI();
+        saveState();
+      });
+
+      // Leaderboard Tabs
+      document.getElementById('lbGlobalBtn').addEventListener('click', () => {
+        lbTab = 'global';
+        document.getElementById('lbGlobalBtn').className = 'py-1.5 rounded-full text-xs font-bold transition bg-emerald-500 text-white';
+        document.getElementById('lbCountryBtn').className = 'py-1.5 rounded-full text-xs font-bold transition text-slate-400';
+        renderLeaderboard();
+      });
+      document.getElementById('lbCountryBtn').addEventListener('click', () => {
+        lbTab = 'country';
+        document.getElementById('lbCountryBtn').className = 'py-1.5 rounded-full text-xs font-bold transition bg-emerald-500 text-white';
+        document.getElementById('lbGlobalBtn').className = 'py-1.5 rounded-full text-xs font-bold transition text-slate-400';
+        renderLeaderboard();
+      });
+
+      // Edit Name
+      function openNameModal() {
+        document.getElementById('nameInput').value = playerName;
+        nameModal.classList.remove('hidden');
+        nameModal.classList.add('flex');
+      }
+      document.getElementById('editNameBtn').addEventListener('click', openNameModal);
+      document.getElementById('profileEditBtn').addEventListener('click', openNameModal);
+      document.getElementById('cancelNameBtn').addEventListener('click', () => {
+        nameModal.classList.add('hidden');
+        nameModal.classList.remove('flex');
+      });
+      document.getElementById('saveNameBtn').addEventListener('click', () => {
+        const v = document.getElementById('nameInput').value.trim();
+        if (v) playerName = v;
+        nameModal.classList.add('hidden');
+        nameModal.classList.remove('flex');
+        updateUI();
+        saveState();
+      });
+
+      // Copy USDT Buttons
+      document.getElementById('copyUsdtStoreBtn').addEventListener('click', copyUsdtAddress);
+      document.getElementById('copyUsdtProfileBtn').addEventListener('click', copyUsdtAddress);
+      document.getElementById('copyUsdtGameBtn').addEventListener('click', copyUsdtAddress);
+
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = () => {
+        if (!loadState()) {
+          startNewGame('classic');
+        } else {
+          updateUI();
+        }
+        switchTab('game');
+        resizeCanvas();
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        lastTime = performance.now();
+        animFrameId = requestAnimationFrame(render);
+      };
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

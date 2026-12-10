@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101321">
+    <meta name="description" content="Voluntarily support M2 BLOCKS.">
+    <title>Support M2 BLOCKS</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../assets/icons/favicon-16x16.png">
+    <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .support-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: var(--surface);
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .back-link:hover {
+            background: var(--surface-light);
+        }
+        .support-intro {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .support-intro h1 {
+            font-size: 24px;
+            font-weight: 800;
+        }
+        .support-intro p,
+        .support-note {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.55;
+        }
+        .donation-card {
+            background: var(--surface);
+            padding: 18px;
+            border-radius: 18px;
+            overflow-wrap: anywhere;
+        }
+        .donation-card h2 {
+            font-size: 17px;
+            margin-bottom: 10px;
+        }
+        .donation-address {
+            display: block;
+            margin: 12px 0;
+            padding: 12px;
+            background: var(--surface-light);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+        .copy-button {
+            padding: 11px 16px;
+            border-radius: 10px;
+            background: var(--accent);
+            color: #fff;
+            font-weight: 700;
+        }
+        .copy-button:hover {
+            background: var(--accent-hover);
+        }
+        #copy-status {
+            margin-top: 10px;
+            min-height: 20px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+    <main class="app">
+        <header class="support-header">
+            <div class="logo">M2 <span>BLOCKS</span></div>
+            <a class="back-link" href="../index.html">← Back to Game</a>
+        </header>
+
+        <section class="support-intro">
+            <h1 id="donation-title">Support M2 BLOCKS</h1>
+            <p id="donation-message">
+                Your voluntary support helps improve the game.
+            </p>
+        </section>
+
+        <section id="donation-info" aria-live="polite"></section>
+
+        <p class="support-note">
+            Contributions are voluntary. No payment is processed on this page.
+        </p>
+    </main>
+
+    <script type="module">
+        import { DONATION } from "./config.js";
+
+        document.getElementById("donation-title").textContent = DONATION.title;
+        document.getElementById("donation-message").textContent = DONATION.message;
+
+        const container = document.getElementById("donation-info");
+
+        for (const method of DONATION.methods) {
+            const card = document.createElement("article");
+            card.className = "donation-card";
+
+            const heading = document.createElement("h2");
+            heading.textContent = method.label;
+
+            const address = document.createElement("code");
+            address.className = "donation-address";
+            address.textContent = method.value;
+
+            const copyButton = document.createElement("button");
+            copyButton.type = "button";
+            copyButton.className = "copy-button";
+            copyButton.textContent = "Copy Address";
+
+            const status = document.createElement("p");
+            status.id = "copy-status";
+            status.setAttribute("role", "status");
+
+            copyButton.addEventListener("click", async () => {
+                try {
+                    await navigator.clipboard.writeText(method.value);
+                    status.textContent = "Address copied.";
+                } catch {
+                    status.textContent = "Copy unavailable. Select and copy the address above.";
+                }
+            });
+
+            card.append(heading, address, copyButton, status);
+            container.appendChild(card);
+        }
+    </script>
+</body>
+</html>

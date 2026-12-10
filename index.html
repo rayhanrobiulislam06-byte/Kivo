@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101321">
+    <meta name="description" content="M2 BLOCKS - An offline number merge puzzle game with Classic, Hard, and Expert Survival modes.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="M2 BLOCKS">
+    <meta property="og:title" content="M2 BLOCKS - Offline Number Merge Puzzle">
+    <meta property="og:description" content="Tap a column to drop, match numbers to merge, and challenge yourself across Classic, Hard, and Expert Survival modes.">
+    <meta property="og:type" content="website">
+    <title>M2 BLOCKS - Advanced Merge Puzzle</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/animation.css">
+</head>
+<body>
+    <main class="app">
+        <header class="header">
+            <div class="logo">M2 <span>BLOCKS</span></div>
+            <div class="header-actions">
+                <button id="help-button" class="icon-button" type="button" aria-label="How to play">?</button>
+                <button id="sound-toggle" class="icon-button" type="button" aria-label="Toggle sound" aria-pressed="true">♫</button>
+            </div>
+        </header>
+
+        <section class="mode-panel" aria-label="Game mode">
+            <label for="mode-select">GAME MODE</label>
+            <select id="mode-select">
+                <option value="classic">Classic</option>
+                <option value="hard">Hard</option>
+                <option value="expert">Expert Survival</option>
+            </select>
+            <p id="mode-description">The original M2 BLOCKS experience.</p>
+            <small id="mode-progress" aria-live="polite">Classic Mode · 10 Undo limit</small>
+        </section>
+
+        <section class="score-panel">
+            <div class="score-card"><span>SCORE</span><strong id="score" aria-live="polite">0</strong></div>
+            <div class="score-card"><span>BEST</span><strong id="best-score">0</strong></div>
+        </section>
+
+        <section class="game-section">
+            <div class="game-heading">
+                <h1>Merge Puzzle</h1>
+                <p id="game-status">Tap a column to drop. Match numbers to merge!</p>
+            </div>
+            <div id="game-board" class="game-board" aria-label="Game board">
+                <div class="loading">Preparing your board...</div>
+            </div>
+            <div class="next-panel">
+                <span>NEXT BLOCK</span>
+                <strong id="next-block" class="next-badge" data-value="2" data-digits="1" aria-live="polite">2</strong>
+            </div>
+        </section>
+
+        <section class="controls">
+            <button id="undo-button" class="secondary-button" type="button">↶ Undo</button>
+            <button id="restart-button" class="primary-button" type="button">New Game</button>
+        </section>
+
+        <footer>
+            <p>M2 BLOCKS · Play Offline</p>
+            <a href="donation/support.html">Support Developer ♡</a>
+        </footer>
+    </main>
+
+    <dialog id="help-dialog" aria-labelledby="help-title">
+        <h2 id="help-title">How to Play</h2>
+        <ul>
+            <li>Tap a column (or press 1–5 / Arrow keys) to drop the NEXT block.</li>
+            <li>Touching blocks with the same number merge into one.</li>
+            <li>Merges can chain into combos for higher scores.</li>
+            <li>Classic: up to 10 Undo moves.</li>
+            <li>Hard: stronger incoming blocks and up to 3 Undo moves.</li>
+            <li>Expert Survival: no Undo; the block pool gets tougher every 6 moves.</li>
+            <li>The game ends when every column is full.</li>
+        </ul>
+        <div class="dialog-actions">
+            <button id="help-done" class="primary-button" type="button">Got it</button>
+            <button id="help-close" class="secondary-button" type="button" aria-label="Close help">✕</button>
+        </div>
+    </dialog>
+
+    <script type="module" src="js/ui.js"></script>
+</body>
+</html>

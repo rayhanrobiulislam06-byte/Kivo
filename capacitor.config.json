@@ -1,0 +1,9 @@
+{
+  "appId": "com.m2blocks.mergepuzzle",
+  "appName": "M2 Blocks",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#0f1118"
+  }
+}

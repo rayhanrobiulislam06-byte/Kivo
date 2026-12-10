@@ -1,0 +1,16 @@
+{
+  "name": "m2-blocks-2048",
+  "version": "1.0.0",
+  "description": "M2 Blocks 2048 Merge Puzzle Android App",
+  "scripts": {
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/android": "^6.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.0"
+  }
+}

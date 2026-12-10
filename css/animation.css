@@ -1,0 +1,32 @@
+@keyframes block-appear {
+    from { opacity: 0; transform: scale(0.75); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes merge-pop {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.14); }
+    100% { transform: scale(1); }
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+}
+
+.block { animation: block-appear 180ms ease-out; }
+.block.merging { animation: merge-pop 220ms ease-in-out; }
+.game-board.shake { animation: shake 250ms; }
+button:active:not(:disabled) { transform: scale(0.97); }
+
+@media (prefers-reduced-motion: reduce) {
+    .block,
+    .block.merging,
+    .game-board.shake {
+        animation: none;
+    }
+    button {
+        transition: none;
+    }
+}
